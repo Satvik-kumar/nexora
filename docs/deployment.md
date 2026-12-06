@@ -4,41 +4,53 @@ This guide deploys the Nexora frontend to Vercel, the Spring Boot API to Render,
 
 The production Spring profile disables test OTP and the demo admin account. Registration therefore remains unavailable until a real email/SMS OTP provider is integrated. The optional shared student account is public and can modify shared demo data; do not put real personal information in it.
 
-## 1. Prepare an isolated GitHub repository
+## 1. Publish the source to GitHub
 
-Create a **private** GitHub repository for Nexora. Run these commands from the Nexora folder, not `C:\Users\satvi`:
-
-```powershell
-Set-Location 'C:\Users\satvi\.gemini\antigravity\scratch\nexora'
-git init
-git add .
-git status --short
-```
-
-Check that `.env`, `node_modules`, `.next`, and `backend/target` are not staged. Then create the first commit and push it to the new GitHub repository using the repository URL GitHub provides. Never commit cloud passwords or production secrets.
+The local Nexora repository already has a commit and points to `https://github.com/Satvik-kumar/nexora.git`. The first push must succeed before Render or Vercel can import the project. Sign in to GitHub using GitHub Desktop or VS Code, then run this in PowerShell:
 
 ```powershell
-git commit -m "Prepare Nexora public demo deployment"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-git push -u origin main
+git -C 'C:\Users\satvi\.gemini\antigravity\scratch\nexora' push -u origin main
 ```
 
-Replace the remote URL with the one from your new GitHub repository. If Git asks you to authenticate, complete that flow in your browser; do not paste a GitHub token into chat.
+Confirm the files appear on the GitHub repository page. Never commit a real `.env` file or paste cloud credentials into chat.
 
 ## 2. Create the PostgreSQL database
 
-1. Create a Neon account and a PostgreSQL project.
-2. Copy the database host, database name, username, and password from its connection details.
-3. Use a JDBC URL for Spring Boot. For example, convert a Neon URL like `postgresql://USER:PASSWORD@HOST/DB?sslmode=require` to `jdbc:postgresql://HOST/DB?sslmode=require`; set username and password separately in Render.
-4. Flyway applies the schema migrations when the backend starts. Check Render logs for migration errors before proceeding.
+1. Open [Neon Console](https://console.neon.tech/) and sign up or sign in.
+2. Click **New project**. Name it `nexora-demo`, choose the Free plan, and select the region closest to the Render region you plan to use. Keep the default PostgreSQL version, database, and role, then create the project.
+3. When the project is ready, click **Connect**. Select the production/default branch, the default database (usually `neondb`), and the default role. Leave connection pooling enabled; the pooled host includes `-pooler`.
+4. Copy the connection string and keep it private. It looks similar to:
+
+   ```text
+   postgresql://ROLE:PASSWORD@ep-example-pooler.REGION.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+   ```
+
+5. Split out the values:
+   - `POSTGRES_USER`: the value in place of `ROLE`.
+   - `POSTGRES_PASSWORD`: the value in place of `PASSWORD`.
+   - `DATABASE_URL`: use the pooled hostname and database name, but change the prefix to JDBC format and keep TLS enabled:
+
+   ```text
+   jdbc:postgresql://ep-example-pooler.REGION.aws.neon.tech/neondb?sslmode=require
+   ```
+
+   Do not include the username or password in `DATABASE_URL`; Nexora supplies them separately. Replace the example host with the exact host from your own Neon connection details. The `channel_binding` option is optional; the JDBC URL above keeps the required TLS setting without it.
+
+6. You do not need to create tables manually. Flyway creates Nexora's schema during the first backend startup. If startup reports a migration error, stop and check the Render logs before continuing.
 
 ## 3. Deploy the API on Render
 
-1. In Render, create a **Web Service** from the Nexora GitHub repository.
-2. Select **Docker** as the runtime and set the root directory to `backend` (the Dockerfile is `backend/Dockerfile`).
-3. Choose the Free instance for a demo, or a paid instance if the memory or cold-start limits are unsuitable.
-4. Add these environment variables:
+1. Open [Render Dashboard](https://dashboard.render.com/) and sign up or sign in. Connect GitHub when prompted and authorize access to `Satvik-kumar/nexora`.
+2. Click **New +** → **Web Service**, choose `Satvik-kumar/nexora`, and click **Connect**.
+3. Configure the service:
+   - **Name:** `nexora-api` (or another available name).
+   - **Branch:** `main`.
+   - **Root Directory:** `backend`.
+   - **Runtime/Language:** `Docker`.
+   - **Dockerfile Path:** `Dockerfile` (paths are relative to the `backend` root directory).
+   - **Region:** the same or nearest available region to Neon.
+   - **Instance Type:** **Free** for a portfolio demo. Free services sleep after 15 minutes without traffic and can take about a minute to wake. If the service runs out of memory or the delays are unacceptable, select a paid instance.
+4. Add the environment variables below in the **Environment Variables** section. Click **Add Environment Variable** for each row.
 
 | Key | Value |
 |---|---|
@@ -47,11 +59,11 @@ Replace the remote URL with the one from your new GitHub repository. If Git asks
 | `POSTGRES_USER` | Neon database username |
 | `POSTGRES_PASSWORD` | Neon database password |
 | `JWT_SECRET` | A new random secret of at least 64 characters |
-| `CORS_ALLOWED_ORIGINS` | Your exact Vercel URL, with no trailing slash |
+| `CORS_ALLOWED_ORIGINS` | Temporarily `http://localhost:3000`; replace it with your exact Vercel origin after step 4 |
 | `SEED_DEMO_DATA` | `true` for the shared student account and sample content |
 | `DEMO_PASSWORD` | A new password used only for the public demo account |
 
-Render supplies `PORT`. Do not set `SEED_DEMO_ADMIN`; production explicitly disables admin seeding. To generate random values locally without sharing them, run:
+Render supplies `PORT`; leave it unset. Do not add `OTP_DEV_MODE` or `SEED_DEMO_ADMIN`; production disables test OTP and admin seeding. To generate random values locally without sharing them, run:
 
 ```powershell
 node -e "console.log(require('crypto').randomBytes(64).toString('base64'))"
@@ -59,7 +71,8 @@ node -e "console.log(require('crypto').randomBytes(64).toString('base64'))"
 
 Use the generated value for `JWT_SECRET`. Generate a separate value for `DEMO_PASSWORD`; because this password is shown on the public login page, do not reuse it for anything else.
 
-Save and deploy. Note the Render service URL, for example `https://nexora-api.onrender.com`.
+5. Click **Create Web Service**. Wait for the Docker build and application startup to finish. Open **Logs** and confirm Flyway completes and the app reports that it started successfully.
+6. Copy the Render service URL, for example `https://nexora-api.onrender.com`. Visit `https://YOUR-RENDER-SERVICE.onrender.com/v3/api-docs`; a JSON response confirms the API is reachable. Keep this URL for the frontend setup.
 
 ## 4. Deploy the frontend on Vercel
 
