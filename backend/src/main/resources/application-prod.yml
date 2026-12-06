@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+nexora:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  seed-demo-data: ${SEED_DEMO_DATA:false}
+  seed-demo-admin: false
+  demo-password: ${DEMO_PASSWORD:}
+  jwt:
+    secret: ${JWT_SECRET}
+  otp:
+    dev-mode: false
