@@ -2,7 +2,7 @@
 
 This guide deploys the Nexora frontend to Vercel, the Spring Boot API to Render, and PostgreSQL to Neon. The free plans are for a portfolio demo, not a production service: Render's free API sleeps when idle, and Neon free databases have usage limits.
 
-The production Spring profile disables test OTP and the demo admin account. Registration therefore remains unavailable until a real email/SMS OTP provider is integrated. The optional shared student account is public and can modify shared demo data; do not put real personal information in it.
+The production Spring profile disables test OTP and demo-admin seeding. For this portfolio demo, signup can be enabled with `OTP_BYPASS_ENABLED=true`: users create their profile and are signed in immediately without proving ownership of their email. This is not appropriate for a production community. The optional shared student account is public and can modify shared demo data; do not put real personal information in it.
 
 ## 1. Publish the source to GitHub
 
@@ -62,8 +62,9 @@ Confirm the files appear on the GitHub repository page. Never commit a real `.en
 | `CORS_ALLOWED_ORIGINS` | Temporarily `http://localhost:3000`; replace it with your exact Vercel origin after step 4 |
 | `SEED_DEMO_DATA` | `true` for the shared student account and sample content |
 | `DEMO_PASSWORD` | A new password used only for the public demo account |
+| `OTP_BYPASS_ENABLED` | `true` to let new demo users register and sign in without email OTP |
 
-Render supplies `PORT`; leave it unset. Do not add `OTP_DEV_MODE` or `SEED_DEMO_ADMIN`; production disables test OTP and admin seeding. To generate random values locally without sharing them, run:
+Render supplies `PORT`; leave it unset. Do not enable `OTP_DEV_MODE` or `SEED_DEMO_ADMIN` in production. To generate random values locally without sharing them, run:
 
 ```powershell
 node -e "console.log(require('crypto').randomBytes(64).toString('base64'))"
@@ -71,8 +72,19 @@ node -e "console.log(require('crypto').randomBytes(64).toString('base64'))"
 
 Use the generated value for `JWT_SECRET`. Generate a separate value for `DEMO_PASSWORD`; because this password is shown on the public login page, do not reuse it for anything else.
 
-5. Click **Create Web Service**. Wait for the Docker build and application startup to finish. Open **Logs** and confirm Flyway completes and the app reports that it started successfully.
-6. Copy the Render service URL, for example `https://nexora-api.onrender.com`. Visit `https://YOUR-RENDER-SERVICE.onrender.com/v3/api-docs`; a JSON response confirms the API is reachable. Keep this URL for the frontend setup.
+5. To provision a private admin account, add all four variables below temporarily in Render. Choose an email and mobile number not already used by another account; the password must be at least 16 characters.
+
+| Key | Value |
+|---|---|
+| `ADMIN_BOOTSTRAP_NAME` | Admin display name |
+| `ADMIN_BOOTSTRAP_EMAIL` | Admin sign-in email |
+| `ADMIN_BOOTSTRAP_MOBILE` | Unique mobile number |
+| `ADMIN_BOOTSTRAP_PASSWORD` | Strong, unique password (at least 16 characters) |
+
+Click **Create Web Service** (or save changes and redeploy). After the service starts, confirm the admin account was created in the logs, then remove all four `ADMIN_BOOTSTRAP_*` variables and redeploy. The account remains in the database; these private bootstrap values do not create a public admin-registration path. Do not use the public signup form to create admins.
+
+6. Wait for the Docker build and application startup to finish. Open **Logs** and confirm Flyway completes and the app reports that it started successfully.
+7. Copy the Render service URL, for example `https://nexora-api.onrender.com`. Visit `https://YOUR-RENDER-SERVICE.onrender.com/v3/api-docs`; a JSON response confirms the API is reachable. Keep this URL for the frontend setup.
 
 ## 4. Deploy the frontend on Vercel
 
@@ -90,7 +102,7 @@ Use the generated value for `JWT_SECRET`. Generate a separate value for `DEMO_PA
 4. Deploy and note the production Vercel URL.
 5. In Render, update `CORS_ALLOWED_ORIGINS` to that exact Vercel origin (for example `https://nexora.vercel.app`) and redeploy the API.
 
-The demo password is intentionally public so resume visitors can sign in. All visitors share the same student account and can affect its demo content. The seeded admin account is disabled in production, and public sign-up is unavailable until OTP delivery is configured.
+The demo password is intentionally public so resume visitors can sign in. All visitors share the same student account and can affect its demo content. Admin accounts must be provisioned privately. With `OTP_BYPASS_ENABLED=true`, anyone can register without proving email ownership; disable the bypass and integrate real OTP before using Nexora for real users.
 
 ## 5. Verify the deployment
 

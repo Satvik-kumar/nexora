@@ -19,3 +19,4 @@ nexora:
     secret: ${JWT_SECRET}
   otp:
     dev-mode: false
+    bypass-enabled: ${OTP_BYPASS_ENABLED:false}

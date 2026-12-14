@@ -19,6 +19,7 @@ import com.nexora.user.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Component
+@Order(1)
 @ConditionalOnProperty(name = "nexora.seed-demo-data", havingValue = "true", matchIfMissing = true)
 public class DataSeeder implements CommandLineRunner {
 

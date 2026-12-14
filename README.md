@@ -51,7 +51,9 @@ Demo data is created on an empty database during backend startup:
 
 These are local development credentials only. The production profile does not seed the admin account. The optional public portfolio demo uses the `DEMO_PASSWORD` and `NEXT_PUBLIC_DEMO_PASSWORD` values described in [docs/deployment.md](./docs/deployment.md).
 
-Development OTP mode is enabled by default and is explicitly labelled in the registration flow. No email or SMS is sent. If `OTP_DEV_MODE=false`, registration returns `503` until an OTP delivery provider is integrated; the API does not create an unverified account or claim a code was sent.
+Development OTP mode is enabled by default and is explicitly labelled in the registration flow. No email or SMS is sent; use the local test code `123456`. For a public demo without an email provider, set `OTP_BYPASS_ENABLED=true` on the backend: registration will create a profile and sign the user in immediately without verifying email ownership. This is demo-only behavior and should not be enabled for a production community.
+
+Production admin access is provisioned privately through the backend-only `ADMIN_BOOTSTRAP_*` environment variables. Public registration cannot create admin accounts.
 
 ## Current MVP
 
@@ -66,11 +68,11 @@ Implemented and API-backed:
 
 ## Not production-ready yet
 
-- No SMS/email OTP provider is configured.
+- The public demo can skip email OTP; this does not verify that a registrant owns the email address. Do not use the bypass for a production community.
 - Verification document submission/storage and a complete member verification application flow are not implemented. Do not upload real identity documents.
 - Persistent messaging, notifications, locality listing workflows, and user-facing opportunity/event creation screens remain incomplete.
 - The production PostgreSQL/Flyway startup path must be tested with Docker/PostgreSQL before deployment. Never use the committed development passwords or the default JWT secret in production.
-- The production profile disables OTP and admin seeding. For a portfolio demo, follow [docs/deployment.md](./docs/deployment.md); its optional shared student account is public and should only contain demo data.
+- The production profile disables test OTP and demo admin seeding. For a portfolio demo, follow [docs/deployment.md](./docs/deployment.md); its optional shared student account is public and should only contain demo data.
 
 ## Public portfolio demo
 

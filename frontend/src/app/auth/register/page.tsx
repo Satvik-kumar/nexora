@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [otp, setOtp] = useState('');
   const [otpDevMode, setOtpDevMode] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleRegister(e: React.FormEvent) {
@@ -24,12 +25,29 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      const registration = await apiFetch<{ otpDevMode: boolean }>('/auth/register', {
+      const registration = await apiFetch<{
+        otpRequired: boolean;
+        otpDevMode?: boolean;
+        accessToken?: string;
+        user?: Record<string, unknown>;
+      }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify({ fullName, email, mobile, password, role }),
       });
-      setOtpDevMode(registration.otpDevMode);
-      setOtp(registration.otpDevMode ? '123456' : '');
+      if (!registration.otpRequired) {
+        if (!registration.accessToken || !registration.user) {
+          throw new Error('Registration succeeded without a sign-in session');
+        }
+        setSession(registration.accessToken, registration.user);
+        router.push('/app');
+        return;
+      }
+      const developmentOtp = registration.otpDevMode === true;
+      setOtpDevMode(developmentOtp);
+      setOtp(developmentOtp ? '123456' : '');
+      setNotice(developmentOtp
+        ? 'Development mode is active. Use the test code shown below.'
+        : `A verification code has been sent to ${email}.`);
       setStep('otp');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
@@ -67,7 +85,7 @@ export default function RegisterPage() {
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           {step === 'register'
-            ? 'Verified members only. Your next circle starts here.'
+            ? 'Create your Nexora account and get started.'
             : otpDevMode
               ? 'Development mode is active. Use the clearly marked test code 123456; no email or SMS is sent.'
               : 'Enter the verification code sent to your registered contact.'}
@@ -76,6 +94,11 @@ export default function RegisterPage() {
         {error && (
           <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
             {error}
+          </div>
+        )}
+        {notice && (
+          <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+            {notice}
           </div>
         )}
 

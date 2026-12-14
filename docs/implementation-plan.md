@@ -26,14 +26,14 @@ The current codebase is an MVP foundation, not a production-complete release.
 
 ### Working end-to-end
 
-- Registration/login with development-only OTP, JWT-protected APIs, and backend admin-role enforcement.
+- Registration/login with development OTP or an explicit demo-only OTP bypass, JWT-protected APIs, and backend admin-role enforcement.
 - Profile editing and privacy preferences.
 - Lobby discovery and membership-scoped feed reads, post creation, discussions, replies, accepted answers, helpful counts, and reputation updates.
 - Opportunity discovery, referral requests, event RSVP, report submission, admin report review, and demo data.
 
 ### Remaining before production
 
-- Configure a real OTP delivery provider before enabling non-development signup.
+- Integrate a real OTP delivery provider before enabling email-verified signup; the current public-demo bypass does not verify email ownership.
 - Implement private verification-document storage and member verification submission/review UX.
 - Finish notifications, persistent messaging, locality listings, and create-opportunity/create-event screens.
 - Add pagination and query-level optimization for larger feeds; add integration tests against PostgreSQL.

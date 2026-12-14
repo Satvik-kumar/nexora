@@ -29,3 +29,10 @@ nexora:
   otp:
     dev-mode: ${OTP_DEV_MODE:true}
     dev-code: ${OTP_DEV_CODE:123456}
+    bypass-enabled: ${OTP_BYPASS_ENABLED:false}
+  admin:
+    bootstrap:
+      name: ${ADMIN_BOOTSTRAP_NAME:}
+      email: ${ADMIN_BOOTSTRAP_EMAIL:}
+      mobile: ${ADMIN_BOOTSTRAP_MOBILE:}
+      password: ${ADMIN_BOOTSTRAP_PASSWORD:}
